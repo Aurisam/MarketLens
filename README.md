@@ -1,139 +1,251 @@
 # MarketLens
 
-MarketLens – internetinė akcijų, ETF ir kriptovaliutų stebėjimo sistema. Ji pateikia kainų istoriją, techninius rodiklius ir pagal juos sudarytą rinkos krypties vertinimą.
+MarketLens is a web-based stock, ETF, and cryptocurrency monitoring system. It provides historical price data, technical indicators, and market direction assessments based on these indicators.
 
-## Funkcijos
+## Features
 
-- Akcijų, ETF ir kriptovaliutų instrumentų sąrašas.
-- Paieška pagal pavadinimą ar simbolį, turto tipo ir mėgstamų instrumentų filtrai.
-- Naršyklėje išsaugomas mėgstamų instrumentų sąrašas.
-- Tiesioginiai Binance ir Hyperliquid kainų srautai bei Yahoo kainų patikra kas 45 sekundes.
-- Paskutinė išsaugota kaina rodoma, kol gaunami nauji duomenys; ryšio sutrikimai pažymimi kortelėje.
-- Kainos pokyčio paryškinimas spalva ir vietiniu laiku rodomas kainos gavimo laikas.
-- Žvakiniai kainos grafikai ir RSI grafikai su 1h, 4h ir 1d intervalais.
-- Gyvas Binance ir Hyperliquid OHLC žvakių, SMA ir RSI grafikų atnaujinimas.
-- Automatinė atidaryto puslapio duomenų patikra kas minutę, išsaugant pasirinktą intervalą.
-- Laiko rodymas pagal vartotojo naršyklės laiko juostą.
-- SMA 20 ir SMA 50 slankieji vidurkiai.
-- RSI 14 rodiklis ir jo būsenos vertinimas.
-- Kainos krypties, atskirų intervalų ir bendras techninis signalas.
-- Išskleidžiami signalų paaiškinimai su kiekvieno indikatoriaus balais bei intervalų svoriais.
-- Akcijų P/E, forward P/E, ketvirčio pajamų ir pelno augimas su šaltiniu bei laikotarpiu.
-- Duomenų išsaugojimo, kainų patikros ir ryšio būsenos rodymas.
-- Trijų skaitmenų po kablelio tikslumas užuominose, rodomose užvedus ant žvakės.
-- Sujungti kainos ir RSI grafikai su viena matoma laiko ašimi.
-- Kompaktiškos kortelės: signalai ir akcijų fundamentalai kairėje, žvakių bei RSI grafikai dešinėje.
-- Sinchronizuotas grafikų priartinimas, atitolinimas, slinkimas ir pradinio vaizdo atkūrimas.
-- Tamsi ir šviesi tema su naršyklėje išsaugomu pasirinkimu.
-- Instrumentų valdymas per Django administravimo sąsają.
-- Asmeninių instrumentų pridėjimas bei pašalinimas svetainėje be registracijos.
+- A list of stock, ETF, and cryptocurrency instruments.
+- Search by name or symbol, with asset type and favorite instrument filters.
+- A browser-stored list of favorite instruments.
+- Real-time Binance and Hyperliquid price streams and Yahoo Finance price checks every 45 seconds.
+- The last stored price remains visible until new data is received; connection issues are indicated on the instrument card.
+- Color-coded price changes and price retrieval timestamps displayed in local time.
+- Candlestick price charts and RSI charts with 1h, 4h, and 1d timeframes.
+- Live updates of Binance and Hyperliquid OHLC candlesticks, SMA, and RSI charts.
+- Automatic data refresh every minute while the page is open, preserving the selected timeframe.
+- Time display based on the user's browser time zone.
+- SMA 20 and SMA 50 moving averages.
+- RSI 14 indicator and its status assessment.
+- Price direction, individual timeframe signals, and an overall technical signal.
+- Expandable signal explanations showing individual indicator scores and timeframe weights.
+- Stock P/E, forward P/E, quarterly revenue growth, and earnings growth, including their source and reporting period.
+- Display of data storage, price check, and connection status.
+- Three-decimal precision in candlestick hover tooltips.
+- Combined price and RSI charts with a single visible time axis.
+- Compact instrument cards featuring signals and stock fundamentals on the left, with candlestick and RSI charts on the right.
+- Synchronized chart zooming, panning, and reset functionality.
+- Dark and light themes with browser-stored preferences.
+- Instrument management through the Django administration interface.
+- Adding and removing personal instruments directly on the website without registration.
 
-## Duomenų šaltiniai
+## Data Sources
 
-| Šaltinis | Duomenys |
+| Source | Data |
 | --- | --- |
-| Binance | Kriptovaliutų kainos ir žvakės |
-| Hyperliquid | Kriptovaliutų kainos ir žvakės |
-| Yahoo Finance | Akcijų ir ETF kainos bei kainų istorija |
+| Binance | Cryptocurrency prices and candlesticks |
+| Hyperliquid | Cryptocurrency prices and candlesticks |
+| Yahoo Finance | Stock and ETF prices and historical price data |
 
-Yahoo Finance 4h žvakės sudaromos iš valandinių žvakių, atskiriant prekybos sesijas. Paskutinė sesijos žvakė gali apimti trumpesnį laikotarpį. Pradinė išsaugota akcijų ir ETF kaina gaunama iš valandinės žvakės. Atidarytame puslapyje atskirai tikrinama naujausia Yahoo `regularMarketPrice` reikšmė su jos `regularMarketTime` laiku. Dažnesnė patikra negarantuoja realaus laiko biržos duomenų; ne prekybos metu kainos laikas gali likti ankstesnės sesijos.
+Yahoo Finance 4h candlesticks are constructed from hourly candlesticks while keeping trading sessions separate. The final candlestick of a trading session may cover a shorter period.
 
-## Veikimo principas
+The initial stored price of stocks and ETFs is obtained from the hourly candlestick. While the page is open, the latest Yahoo `regularMarketPrice` value is checked separately, along with its `regularMarketTime` timestamp.
 
-Periodinė užduotis paleidžia Django komandą `update_market_data`. Komanda gauna rinkos duomenis iš išorinių šaltinių ir išsaugo juos duomenų bazėje.
+More frequent checks do not guarantee real-time exchange data. Outside trading hours, the price timestamp may remain unchanged from the previous trading session.
+
+## How It Works
+
+A scheduled task executes the Django management command `update_market_data`. The command retrieves market data from external sources and stores it in the database.
 
 ```text
-Periodinė užduotis → rinkos API → duomenų bazė
-Naršyklė → Django → duomenų bazė → rodiklių skaičiavimas → puslapis
-Binance / Hyperliquid WebSocket → naršyklės kainų laukeliai
-Naršyklė → Django /prices/ → Yahoo API ir trumpas kešas → kainų laukeliai
+Scheduled task → Market APIs → Database
+Browser → Django → Database → Indicator calculation → Web page
+Binance / Hyperliquid WebSocket → Browser price fields
+Browser → Django /prices/ → Yahoo API and short-term cache → Price fields
 ```
 
-Puslapis kiekvienam instrumentui perskaito po 100 naujausių kiekvieno intervalo žvakių. Tas pats sąrašas naudojamas grafikui, kainos krypčiai, SMA ir RSI apskaičiuoti. Pradinio puslapio ir grafikų atnaujinimo užklausos apdorojamos naudojant DB duomenis.
+For each instrument, the page retrieves the latest 100 candlesticks for each timeframe. The same dataset is used to generate charts and calculate price direction, SMA, and RSI. Initial page requests and chart refresh requests are processed using database-stored data.
 
-Instrumento, intervalo ir žvakės pradžios laiko derinys yra unikalus. Pakartotinis atnaujinimas pataiso esamas žvakes ir įrašo naujas. Ankstesnė istorija išlieka. Nepavykus gauti naujų duomenų, rodomi paskutiniai išsaugoti įrašai.
+The combination of an instrument, timeframe, and candlestick opening timestamp is unique. Repeated updates modify existing candlesticks and insert new ones while preserving historical data. If new data cannot be retrieved, the latest stored records remain visible.
 
-Binance ir Hyperliquid taip pat siunčia 1h, 4h bei 1d žvakes tiesiai naršyklei. Grafikas sujungia jas su DB istorija pagal žvakės pradžios laiką, palikdamas naujausius 100 taškų. Open, high ir low paimami iš biržos OHLC srauto. Keičiantis žvakei perskaičiuojami grafiko SMA ir Wilder RSI, o pasirinktas priartinimas išlieka. Naršyklės gyvos žvakės į DB nerašomos; istorijos saugojimą tęsia periodinė serverio komanda. Srautui nutrūkus atkuriamos prenumeratos, o turima istorija lieka ekrane.
+Binance and Hyperliquid also stream 1h, 4h, and 1d candlesticks directly to the browser. The chart merges these candlesticks with database history based on their opening timestamps, retaining the latest 100 data points.
 
-Grafikų X ašyje pateikiamas žvakės pradžios laikas vartotojo naršyklės laiko juostoje. Taip pat vietiniu laiku rodomi duomenų patikros laikai. Laiko juosta nustatoma automatiškai, naudojant naršyklės Intl API. Kainos gavimo ir pilno duomenų atnaujinimo laikai saugomi atskirai.
+Open, high, and low prices are obtained from the exchange's OHLC stream. When a candlestick changes, the chart's SMA and Wilder RSI values are recalculated while preserving the selected zoom level.
 
-Atidarytas puslapis kas minutę gauna atnaujintas instrumentų korteles per Django maršrutą `/data/`. Kainų grafikai, RSI ir signalai atnaujinami neperkraunant viso puslapio. Pasirinktas instrumento intervalas ir priartinta grafikų sritis išsaugomi pagal instrumento ID. Nepavykus užklausai, lieka ankstesni grafikai ir kitą minutę bandoma dar kartą. Kol naršyklės kortelė paslėpta, periodinės užklausos sustabdomos.
+Live browser candlesticks are not written to the database. Historical data storage continues through the scheduled server-side command. If a stream is interrupted, subscriptions are restored while existing historical data remains visible.
 
-Puslapio atnaujinimas ir rinkos duomenų surinkimas yra atskiri procesai. Puslapis tikrina DB kas minutę, o GitHub Actions rinkos duomenų atnaujinimas suplanuotas kas 15 minučių.
+The chart's X-axis displays candlestick opening times in the user's browser time zone. Data check timestamps are also displayed in local time. The time zone is automatically detected using the browser's Intl API. Price retrieval and full data refresh timestamps are stored separately.
 
-Kainų ir žvakių srautus valdo atskiras `prices.js` modulis. Vienas bendras Binance ryšys prenumeruoja instrumentų `miniTicker` ir `kline` srautus, o Hyperliquid `allMids` pateikia vidurines kainas ir `candle` pateikia OHLC žvakes. Binance kainos nurodomos USDT. Nutrūkę ryšiai automatiškai atkuriami, naudojant iki 30 sekundžių didėjantį laukimą. Paslėpus naršyklės kortelę kainų ryšiai ir užklausos sustabdomi, grįžus atnaujinami.
+While the page is open, updated instrument cards are retrieved every minute through the Django `/data/` endpoint. Price charts, RSI, and signals are updated without reloading the entire page.
 
-Yahoo kainų JSON maršrutas `/prices/` tikrinamas kas 45 sekundes; sėkmingi atsakymai Django procese laikomi keše 30 sekundžių. Nesėkmės atveju lieka ankstesnė kaina su klaidos žyma. Kainos laikas ir užklausos patikros laikas rodomi atskirai. Naujos kortelių kainos į DB nerašomos. Yahoo grafikai bei signalai atnaujinami iš DB. Minutinis kortelių HTML atnaujinimas išsaugo naujausias srauto kainas, žvakes, pasirinktus filtrus ir išskleistus paaiškinimus.
+The selected timeframe and chart zoom range are preserved for each instrument based on its ID. If a request fails, the previous charts remain visible, and another attempt is made the following minute. Periodic requests are paused while the browser tab is hidden.
 
-## Signalų skaičiavimas
+Page refreshes and market data collection are separate processes. The page checks the database every minute, while GitHub Actions is scheduled to update market data every 15 minutes.
 
-Vieno intervalo balą sudaro pirmos ir paskutinės žvakės kryptis, kainos pozicija SMA20 ir SMA50 atžvilgiu bei RSI. Kylanti kryptis prideda 1, krintanti atima 1, šoninė kryptis balo nekeičia. Kaina virš kiekvieno SMA prideda 1, ties juo ar žemiau atima 1. RSI ≥ 55 prideda 1, RSI ≤ 45 atima 1, tarpinės reikšmės balo nekeičia. Tai projekto pasirinktos taisyklės. Reikia bent dviejų indikatorių grupių; abi SMA reikšmės laikomos viena grupe.
+Price and candlestick streams are managed by a separate `prices.js` module. A single shared Binance connection subscribes to instrument `miniTicker` and `kline` streams, while Hyperliquid `allMids` provides mid-market prices and `candle` provides OHLC candlesticks.
 
-Balas ≥ 2 reiškia Bullish, ≤ -2 Bearish, kitais atvejais Neutral. Bendram balui naudojamas svertinis galiojančių intervalų vidurkis: 1h svoris 1, 4h svoris 2, 1d svoris 3. Bendro signalo ribos yra ±1.5. Išskleidžiamas paaiškinimas rodo kiekvieną priežastį, intervalų skaičių, svorių sumą ir jų sutapimą. Kortelių signalų lentelė remiasi DB istorija, o crypto grafiko rodikliai perskaičiuojami pagal gyvas žvakes. Išskleidžiamas signalų paaiškinimas nurodo šį skirtumą.
+Binance prices are denominated in USDT. Interrupted connections are automatically restored using an increasing retry delay of up to 30 seconds. Price connections and requests are paused when the browser tab is hidden and resumed when the user returns.
 
-## Akcijų fundamentiniai duomenys
+The Yahoo price JSON endpoint `/prices/` is checked every 45 seconds. Successful responses are cached within the Django process for 30 seconds.
 
-`StockFundamentals` saugo P/E pagal paskutinių 12 mėnesių pelną, forward P/E pagal prognozuojamą pelną ir naujausio pateikto ketvirčio pajamų bei pelno YoY augimą. Augimas DB saugomas dalimis, o puslapyje rodomas procentais. Šie laukai taikomi įmonių akcijoms; ETF ir crypto kortelėse įmonės fundamentinių rodiklių blokas nerodomas.
+If a request fails, the previous price remains visible with an error indicator. The price timestamp and request check timestamp are displayed separately. New instrument card prices are not written to the database.
 
-Duomenys gaunami iš Yahoo Finance naudojant laikiną serverio sesiją. Mokamas API raktas nereikalingas. Rinkos atnaujinimo komanda patikrina ir fundamentalus: po sėkmės naujas gavimas leidžiamas po paros, po nesėkmės – po valandos. Šaltinio sutrikimo metu ankstesnės reikšmės išsaugomos su nesėkmingos patikros žyma. Lentelėje pateikiama šaltinio nuoroda, ketvirčio pabaiga, duomenų išsaugojimo ir patikros laikai. Trūkstami bei neteigiami P/E žymimi „No data“, nulinis ir neigiamas augimas išlieka skaitinėmis reikšmėmis.
+Yahoo charts and signals are updated using database-stored data. The minute-based HTML refresh of instrument cards preserves the latest streamed prices, candlesticks, selected filters, and expanded explanations.
 
-## Sąrašo valdymas
+## Signal Calculation
 
-Kompiuterio ekrane instrumento kortelė padalyta į dvi skiltis. Kairėje iš karto pateikiama intervalų signalų ir RSI lentelė bei akcijų fundamentiniai rodikliai. Signalų priežastys, rodiklių laikotarpis ir šaltinis išskleidžiami atskirai. Dešinėje rodomas mažesnis žvakių grafikas su RSI apačioje ir bendra laiko ašimi. Bendras puslapio plotis ribojamas; siauresniame ekrane analizė išdėstoma virš grafikų.
+The score for each timeframe is calculated using the direction between the first and last candlesticks, the price position relative to SMA20 and SMA50, and the RSI value.
 
-`dashboard.js` kartu taiko paiešką, turto tipą ir mėgstamų instrumentų filtrą. Mėgstamų instrumentų ID saugomi localStorage. Kai saugykla neprieinama, pasirinkimas veikia atidarytame puslapyje. Kortelių HTML atnaujinimas nekeičia valdiklių ir atkuria atvertus signalų bei fundamentinių duomenų blokus. Filtrą pakeitus vėl parodyti grafikai perskaičiuoja savo dydį.
+- An upward direction adds 1 point.
+- A downward direction subtracts 1 point.
+- A sideways direction does not affect the score.
+- A price above each SMA adds 1 point.
+- A price equal to or below each SMA subtracts 1 point.
+- RSI ≥ 55 adds 1 point.
+- RSI ≤ 45 subtracts 1 point.
+- Intermediate RSI values do not affect the score.
 
-Svetainės pridėjimo forma priima Yahoo akcijų bei ETF, Binance USDT porų ir Hyperliquid pagrindinės perpetuals rinkos simbolius. Simbolis tikrinamas pasirinktoje platformoje, o Yahoo akcijos ar ETF tipas nustatomas automatiškai. Pradinė 1h, 4h ir 1d istorija gaunama pridėjimo metu. Jei negaunama pagrindinė 1h istorija, tuščias instrumento įrašas nekuriamas. Dalies intervalų sutrikimo atveju išsaugomi gauti duomenys, o likusius vėliau tikrina periodinė užduotis. Akcijų fundamentalai pirmą kartą gaunami periodinio atnaujinimo metu.
+These rules are defined specifically for this project. At least two indicator groups are required, with both SMA values treated as a single group.
 
-Bendri administratoriaus instrumentai matomi visiems. Papildomi pasirinkimai saugomi vienos naršyklės pasirašytame HttpOnly slapuke, todėl jie atskiri ir puslapyje, ir `/data/` bei `/prices/` atsakymuose. Registracijos nėra; išvalius slapukus arba pakeitus naršyklę asmeninis sąrašas neperkeliamas. Pašalinus instrumentą iš sąrašo kito lankytojo pasirinkimas ir bendra simbolio istorija nepakeičiami.
+A score of ≥ 2 indicates a Bullish signal, while a score of ≤ -2 indicates a Bearish signal. All other scores indicate a Neutral signal.
 
-Tas pats simbolio ir šaltinio derinys serveryje naudojamas pakartotinai. Svetainės forma leidžia iki 10 asmeninių pasirinkimų naršyklei ir nekuria naujų registro įrašų pasiekus 30 instrumentų bendrą ribą. Privatiems instrumentams saugoma po 100 naujausių kiekvieno intervalo žvakių – iki 300 įrašų vienam instrumentui. Jų kainų bei fundamentinių duomenų atnaujinimas sustabdomas, jei instrumentas per naršyklių sąrašus nebuvo atidarytas 7 dienas. Sugrįžęs lankytojas vėl suaktyvina periodinį atnaujinimą. Šios ribos aprašytos `watchlist.py`; administratoriaus bendros istorijos saugojimo tvarka išlieka ankstesnė.
+The overall score is calculated using a weighted average of valid timeframes:
 
-Grafikų priartinimą ir slinkimą valdo Chart.js zoom papildinys. Priartinimo mygtukai keičia kainos ir RSI grafikų laiko ašį. Temos pasirinkimas saugomas naršyklės localStorage. Pirmą kartą tema parenkama pagal naršyklės sistemos spalvų nuostatą. Pasikeitus temai, pritaikomos ir grafikų spalvos.
-
-## Duomenų modeliai
-
-**Instrument** saugo instrumento pavadinimą, simbolį, tipą, duomenų šaltinį, paskutinę kainą, patikros laikus, bendro rodymo požymį ir paskutinio privataus naudojimo laiką.
-
-**Candle** saugo ryšį su instrumentu, intervalą, pradžios laiką bei atidarymo, didžiausią, mažiausią ir uždarymo kainas. Unikalumo apribojimas apsaugo nuo pasikartojančių žvakių.
-
-**StockFundamentals** turi vienas-su-vienu ryšį su instrumentu ir saugo akcijos fundamentinių rodiklių momentinę kopiją bei atnaujinimo būseną.
-
-## Technologijos
-
-| Dalis | Technologijos |
+| Timeframe | Weight |
 | --- | --- |
-| Serverio logika | Python, Django |
-| Duomenų bazė | PostgreSQL, vietiniam darbui SQLite |
-| Sąsaja | Django šablonai, Bootstrap, JavaScript |
-| Grafikai | Chart.js, chartjs-chart-financial, Luxon datos adapteris |
-| API užklausos | Requests |
-| Serverio paleidimas ir statiniai failai | Gunicorn, WhiteNoise |
-| Paruošta talpinimo konfigūracija | Render ir Neon |
-| Paruoštas atnaujinimo tvarkaraštis | GitHub Actions, kas 15 minučių |
+| 1h | 1 |
+| 4h | 2 |
+| 1d | 3 |
 
-Django ORM naudojamas duomenų skaitymui ir rašymui. Duomenų bazės struktūros pakeitimai aprašyti migracijose. Serverio aplinkos kintamieji nustato DB prisijungimą ir produkcinius nustatymus. Render suteiktas domenas įtraukiamas automatiškai.
+The overall signal thresholds are ±1.5.
 
-## Kodo struktūra
+The expandable explanation displays each contributing factor, the number of timeframes, the total weight, and the level of agreement between timeframes.
 
-| Failas | Paskirtis |
+The signal table on instrument cards is based on database-stored historical data, while cryptocurrency chart indicators are recalculated using live candlesticks. The expandable signal explanation describes this distinction.
+
+## Stock Fundamental Data
+
+`StockFundamentals` stores the trailing twelve-month P/E ratio, forward P/E based on forecast earnings, and year-over-year (YoY) revenue and earnings growth for the latest available quarter.
+
+Growth values are stored as decimal fractions in the database and displayed as percentages on the website.
+
+These fields apply to company stocks. The company fundamentals section is not displayed on ETF or cryptocurrency cards.
+
+Data is retrieved from Yahoo Finance using a temporary server-side session. A paid API key is not required.
+
+The market data update command also checks stock fundamentals. Following a successful update, another retrieval is permitted after 24 hours. Following a failed update, another attempt is permitted after one hour.
+
+During source outages, previously retrieved values are preserved with a failed-check indicator.
+
+The table displays the source link, quarter-end date, data storage timestamp, and data check timestamp.
+
+Missing and non-positive P/E values are displayed as "No data", while zero and negative growth values remain visible as numeric values.
+
+## Watchlist Management
+
+On desktop screens, each instrument card is divided into two sections.
+
+The left section immediately displays the timeframe signal and RSI table, along with stock fundamental indicators. Signal explanations, indicator reporting periods, and data sources can be expanded separately.
+
+The right section displays a compact candlestick chart with an RSI chart underneath and a shared time axis.
+
+The overall page width is limited. On narrower screens, the analysis section is positioned above the charts.
+
+The `dashboard.js` module applies search, asset type, and favorite instrument filters simultaneously.
+
+Favorite instrument IDs are stored in localStorage. If browser storage is unavailable, the selection remains functional while the page is open.
+
+HTML updates to instrument cards do not modify the controls and restore expanded signal and fundamental data sections. When a filter changes, charts that become visible again recalculate their dimensions.
+
+The website's instrument addition form accepts Yahoo Finance stock and ETF symbols, Binance USDT trading pairs, and symbols from Hyperliquid's main perpetual futures market.
+
+Each symbol is validated against the selected platform, while Yahoo Finance stock or ETF asset types are detected automatically.
+
+Initial 1h, 4h, and 1d historical data is retrieved when an instrument is added. If the primary 1h historical data cannot be retrieved, an empty instrument record is not created.
+
+If only some timeframes fail, successfully retrieved data is stored, and the remaining timeframes are checked later by the scheduled task.
+
+Stock fundamentals are initially retrieved during the scheduled update process.
+
+Shared instruments configured by the administrator are visible to all visitors.
+
+Additional personal selections are stored in a signed HttpOnly cookie associated with an individual browser. This keeps personal selections separate both on the website and in responses from the `/data/` and `/prices/` endpoints.
+
+Registration is not required. Clearing cookies or switching browsers does not transfer the personal watchlist.
+
+Removing an instrument from a personal list does not affect another visitor's selection or the shared historical data associated with the symbol.
+
+The same combination of symbol and data source is reused on the server.
+
+The website form allows up to 10 personal instrument selections per browser and prevents the creation of new instrument records once the overall limit of 30 instruments has been reached.
+
+For private instruments, the latest 100 candlesticks are stored for each timeframe, resulting in up to 300 records per instrument.
+
+Price and fundamental data updates for private instruments are suspended if an instrument has not been accessed through browser watchlists for seven days.
+
+When a visitor returns, scheduled updates are reactivated.
+
+These limits are defined in `watchlist.py`. The existing historical data retention policy for shared administrator-managed instruments remains unchanged.
+
+Chart zooming and panning are managed by the Chart.js zoom plugin. Zoom controls modify the time axis of both price and RSI charts.
+
+Theme preferences are stored in the browser's localStorage. On the first visit, the theme is selected based on the browser's system color preferences. When the theme changes, chart colors are updated accordingly.
+
+## Data Models
+
+**Instrument**
+
+Stores the instrument name, symbol, asset type, data source, latest price, check timestamps, shared visibility flag, and last private usage timestamp.
+
+**Candle**
+
+Stores the relationship to an instrument, timeframe, opening timestamp, and open, high, low, and close prices.
+
+A uniqueness constraint prevents duplicate candlestick records.
+
+**StockFundamentals**
+
+Maintains a one-to-one relationship with an instrument and stores a snapshot of stock fundamental indicators and their update status.
+
+## Technologies
+
+| Component | Technologies |
 | --- | --- |
-| `models.py` | Instrumentų, žvakių ir fundamentinių rodiklių DB lentelės |
-| `services.py` | Rinkos API užklausos, kainų bei žvakių tikrinimas |
-| `indicators.py` | SMA, Wilder RSI ir paaiškinamų techninių signalų skaičiavimas |
-| `fundamentals.py` | Akcijų P/E ir augimo rodiklių gavimas bei retas atnaujinimas |
-| `watchlist.py` | Naršyklės instrumentų sąrašas, jo ribos ir žvakių saugojimas |
-| `forms.py` | Instrumento pridėjimo formos laukų tikrinimas |
-| `views.py` ir `urls.py` | Puslapių bei duomenų užklausų apdorojimas |
-| `management/commands/` | Periodinis rinkos duomenų ir fundamentalų atnaujinimas |
-| `templates/dashboard/` | Puslapio ir atnaujinamų kortelių HTML |
-| `charts.js` | Žvakės, SMA ir RSI grafikuose, priartinimas, vietinis laikas bei kortelių atnaujinimas |
-| `prices.js` | Gyvos crypto kainos ir žvakės, Yahoo kainų patikra, ryšių atkūrimas |
-| `dashboard.js` | Paieška, filtrai, mėgstami instrumentai ir išskleistų blokų būsena |
-| `theme.js` ir `layout.css` | Temos pasirinkimas ir kompaktiškas adaptyvus išdėstymas |
+| Backend | Python, Django |
+| Database | PostgreSQL, SQLite for local development |
+| Frontend | Django Templates, Bootstrap, JavaScript |
+| Charts | Chart.js, chartjs-chart-financial, Luxon date adapter |
+| API Requests | Requests |
+| Application Server and Static Files | Gunicorn, WhiteNoise |
+| Deployment Configuration | Render and Neon |
+| Scheduled Data Updates | GitHub Actions, every 15 minutes |
 
-Kodas naudoja paprastas funkcijas ir aiškius duomenų sąrašus. Funkcijų aprašymai bei komentarai paaiškina paskirtį ir svarbesnes taisykles. RSI formulė Python kode aprašyta vienoje vietoje ir naudojama tiek paskutinei reikšmei, tiek visai grafiko sekai. Naršyklėje atitinkami skaičiavimai vykdomi atskirai, kad crypto grafikai galėtų keistis sulig biržos žinutėmis.
+Django ORM is used to read and write database records. Database schema changes are defined through migrations.
 
-## Techninės patikros
+Server environment variables configure database connectivity and production settings. The domain provided by Render is included automatically.
 
-GitHub Actions `Project checks` patikrina Django konfigūraciją, modelių ir migracijų atitikimą, JavaScript sintaksę bei statinių failų surinkimą. Šios patikros naudoja vietinę SQLite konfigūraciją ir nereikalauja produkcinės DB paslapčių. Atskirų automatinių elgsenos testų rinkinio projekte nėra; sintaksės bei konfigūracijos patikros nepatvirtina visų vartotojo veiksmų ir išorinių API veikimo.
+## Code Structure
+
+| File | Purpose |
+| --- | --- |
+| `models.py` | Database models for instruments, candlesticks, and fundamental indicators |
+| `services.py` | Market API requests and price and candlestick validation |
+| `indicators.py` | Calculation of SMA, Wilder RSI, and explainable technical signals |
+| `fundamentals.py` | Retrieval and infrequent updates of stock P/E and growth indicators |
+| `watchlist.py` | Browser-specific watchlists, instrument limits, and candlestick retention |
+| `forms.py` | Instrument addition form field validation |
+| `views.py` and `urls.py` | Web page and data request handling |
+| `management/commands/` | Scheduled market data and fundamental indicator updates |
+| `templates/dashboard/` | HTML templates for the dashboard and refreshable instrument cards |
+| `charts.js` | Candlestick, SMA, and RSI charts, zoom functionality, local time, and instrument card updates |
+| `prices.js` | Live cryptocurrency prices and candlesticks, Yahoo price checks, and connection recovery |
+| `dashboard.js` | Search, filters, favorite instruments, and expanded section state management |
+| `theme.js` and `layout.css` | Theme selection and compact responsive layout |
+
+The code uses straightforward functions and clearly structured data lists. Function descriptions and comments explain their purpose and important rules.
+
+The RSI formula is defined in a single location within the Python code and is used to calculate both the latest indicator value and the complete chart series.
+
+Equivalent calculations are performed separately in the browser, allowing cryptocurrency charts to update in response to exchange messages.
+
+## Technical Checks
+
+The GitHub Actions `Project checks` workflow validates:
+
+- Django configuration.
+- Consistency between database models and migrations.
+- JavaScript syntax.
+- Static file collection.
+
+These checks use a local SQLite configuration and do not require production database secrets.
+
+The project does not currently include a dedicated automated behavioral test suite. Syntax and configuration checks do not verify all user interactions or the functionality of external APIs.
